@@ -2,7 +2,7 @@
 import { calcularGustos } from "../../public/js/gustos.js";
 import { leerConf, guardarConf, horaHabitual, elegirAviso, datosDe, claves, claveCron, endpointValido, empujar, ronda } from "../../lib/avisos.js";
 import { resumenWidget } from "../../lib/resumen.js";
-import { anotar, contarVisita, marcarVisto, panel } from "../../lib/panel.js";
+import { anotar, contarVisita, dispositivo, marcarVisto, panel } from "../../lib/panel.js";
 import { buscarLibros, todasLasEdiciones, buscarEnCatalogo } from "../../lib/busqueda.js";
 const DIA = 864e5;
 const SES_DIAS = 60;
@@ -307,7 +307,7 @@ export async function onRequest(ctx) {
     /* --- uso de la app: ver lib/panel.js --- */
     if (r0 === "visita" && M === "POST") { if (await limite(env, "vis:" + (await huella(env, req)), 20, 3600e3)) ctx.waitUntil(contarVisita(env, req, body.ref, diaKey(now(), tz)).catch(() => {})); return json({ ok: true }); }
     if (r0 === "instalada" && M === "POST") { if (await limite(env, "ins:" + (await huella(env, req)), 5, 86400e3)) ctx.waitUntil(anotar(env, req, "instalar", (await sesion(env, req))?.id || null)); return json({ ok: true }); }
-    if (r0 === "descargar" && r1 === "mac" && M === "GET") { if (await limite(env, "des:" + (await huella(env, req)), 10, 3600e3)) ctx.waitUntil(anotar(env, req, "descarga", (await sesion(env, req))?.id || null, req.headers.get("referer") || "")); return new Response(null, { status: 302, headers: { location: "/descargas/Lectometro-Mac.zip", "cache-control": "no-store" } }); }
+    if (r0 === "descargar" && r1 === "mac" && (M === "GET" || M === "HEAD")) { if (M === "GET" && dispositivo(req.headers.get("user-agent") || "") && await limite(env, "des:" + (await huella(env, req)), 10, 3600e3)) ctx.waitUntil(anotar(env, req, "descarga", (await sesion(env, req))?.id || null, req.headers.get("referer") || "")); return new Response(null, { status: 302, headers: { location: "/descargas/Lectometro-Mac.zip", "cache-control": "no-store" } }); }
 
     /* --- imágenes (sin sesión) --- */
     if (r0 === "img" && M === "GET") {
