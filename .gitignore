@@ -1,0 +1,13 @@
+# Base de datos y caché locales: nunca se publican
+.wrangler/
+.dev.vars
+*.env
+.DS_Store
+node_modules/
+# Portadas: son de sus editoriales; la app las pide a Open Library o dibuja una propia
+public/covers/
+# Compilados
+public/descargas/
+nativo/entregables/
+nativo/Lectometro.xcodeproj/xcuserdata/
+nativo/Lectometro.xcodeproj/project.xcworkspace/xcuserdata/

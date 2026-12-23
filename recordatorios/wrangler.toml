@@ -1,0 +1,14 @@
+# Reloj de Lectómetro: cada 15 minutos le pide a la app que mande los recordatorios que tocan.
+# Publicar, desde esta carpeta: node <wrangler> deploy
+name = "lectometro-recordatorios"
+main = "index.js"
+compatibility_date = "2026-10-08"
+workers_dev = false
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lectometro"
+database_id = "1c4a446f-8f57-491b-9384-7c82777b11f3"

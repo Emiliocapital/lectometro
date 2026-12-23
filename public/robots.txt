@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /u/
+Sitemap: https://lectometro.pages.dev/sitemap.xml

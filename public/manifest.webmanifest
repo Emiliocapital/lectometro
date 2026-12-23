@@ -1,0 +1,22 @@
+{
+  "name": "Lectómetro",
+  "short_name": "Lectómetro",
+  "description": "Busca cualquier libro, mide tu lectura, sube de nivel y compártelo.",
+  "lang": "es",
+  "start_url": "/?app=1",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F1EADF",
+  "theme_color": "#F1EADF",
+  "categories": ["books", "education", "social", "lifestyle"],
+  "icons": [
+    { "src": "/icons/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Leer ahora", "url": "/leer", "icons": [{ "src": "/icons/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Buscar libro", "url": "/buscar", "icons": [{ "src": "/icons/icono-192.png", "sizes": "192x192" }] }
+  ]
+}
