@@ -2,7 +2,7 @@
 // Cada persona pega un código corto con su llave (Perfil → Widgets); ese código descarga este archivo y se mantiene al día solo.
 module.exports = async (LLAVE, BASE = "https://lectometro.pages.dev") => {
   const fm = FileManager.local(), ruta = (n) => fm.joinPath(fm.documentsDirectory(), n);
-  const C = { papel: "#FAF6F0", tinta: "#2F3846", gris: "#5A6272", linea: "#E2DACD", calido: "#C98A5B", calidoT: "#95562A", bien: "#5E9075", azul: "#44617E" };
+  const C = { papel: "#F4F9FE", tinta: "#4C0C29", gris: "#75505F", linea: "#CDE1F4", calido: "#A8475A", calidoT: "#973F51", bien: "#667436", azul: "#621E3E" };
   const PASTEL = ["#F0C4AC", "#B9D3C0", "#C4BCE3", "#ADCBE2", "#EBD98E", "#E5B4BF"];
   const TIPOS = { avance: "Avance del libro", portada: "Portada que se revela", hoy: "Hoy y tu racha", calendario: "Calendario de lectura", reto: "Reto del año", cronometro: "Cronómetro con botones" };
   const pl = (n, a, b) => `${n} ${n === 1 ? a : b}`, dur = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
@@ -17,9 +17,16 @@ module.exports = async (LLAVE, BASE = "https://lectometro.pages.dev") => {
     r.headers = { authorization: "Bearer " + LLAVE, "x-lm": "1", "content-type": "application/json" }; if (cuerpo) r.body = JSON.stringify(cuerpo);
     const d = await r.loadJSON(), st = r.response && r.response.statusCode; if (st !== 200) { const e = new Error((d && d.error) || "Sin respuesta"); e.st = st; throw e; } return d;
   };
-  const accion = args.widgetAction && args.widgetAction.id; let D = null, cerrada = false;
+  const accion = args.widgetAction && args.widgetAction.id; let D = null, cerrada = false, guardado = false;
   try { D = accion ? await pide("/api/widget/accion?zona=" + encodeURIComponent(zona), "POST", { accion }) : await pide("/api/widget?zona=" + encodeURIComponent(zona)); fm.writeString(ruta("lectometro.json"), JSON.stringify(D)); }
-  catch (e) { if (e.st === 401) cerrada = true; else { try { D = JSON.parse(fm.readString(ruta("lectometro.json"))); } catch (x) {} } } // sin internet: lo último que se supo
+  catch (e) { if (e.st === 401) cerrada = true; else { try { D = JSON.parse(fm.readString(ruta("lectometro.json"))); guardado = !!D; } catch (x) {} } } // sin internet: lo último que se supo
+  /* Si eso último es de otro día, hoy empieza en cero, como en la app. La racha de ayer se queda como estaba: quizá leyó después de ese dato */
+  const diaDe = (n) => { const h = new Date(), f = new Date(h.getFullYear(), h.getMonth(), h.getDate() + n), z = (x) => String(x).padStart(2, "0"); return `${f.getFullYear()}-${z(f.getMonth() + 1)}-${z(f.getDate())}`; };
+  if (guardado && D.dia < diaDe(0)) {
+    const h = new Date(), sabe = {}; [...D.mes, ...D.semana].forEach((x) => (sabe[x.d] = x)); const dia = (n) => sabe[diaDe(n)] || { d: diaDe(n), min: 0, meta: D.hoy.meta };
+    if (D.dia < diaDe(-1)) D.racha.actual = 0; D.racha.hoy = false; if (D.dia.slice(0, 4) < diaDe(0).slice(0, 4)) { D.reto.hechos = 0; D.reto.lomos = []; }
+    D.semana = [...Array(7)].map((_, k) => dia(k - ((h.getDay() + 6) % 7))); D.semanaMin = null; D.mes = [...Array(new Date(h.getFullYear(), h.getMonth() + 1, 0).getDate())].map((_, k) => dia(k + 1 - h.getDate())); D.hoy = dia(0); D.dia = diaDe(0);
+  }
 
   const portadaDe = async (l) => {
     if (!l || !l.portada) return null; const f = ruta("lm-" + String(l.id).replace(/[^\w-]/g, "") + "-" + (l.portada.length % 97) + ".jpg");
@@ -49,8 +56,8 @@ module.exports = async (LLAVE, BASE = "https://lectometro.pages.dev") => {
   };
   const mezcla = (a, b, q) => "#" + [1, 3, 5].map((k) => Math.round(parseInt(a.substr(k, 2), 16) * (1 - q) + parseInt(b.substr(k, 2), 16) * q).toString(16).padStart(2, "0")).join("");
   const fondoTarjeta = (x, y, w, h) => {
-    const n = Math.ceil(w / 2); for (let k = 0; k < n; k++) { const q = k / (n - 1); caja(x + (w * k) / n, y, w / n + 0.7, h, q < 0.5 ? mezcla("#CBDDEA", "#EFE6DC", q * 2) : mezcla("#EFE6DC", "#D9D3EB", (q - 0.5) * 2)); }
-    const m = Math.ceil(h / 2); for (let k = 0; k < m; k++) { const q = k / (m - 1); if (q > 0.35) caja(x, y + (h * k) / m, w, h / m + 0.7, "#F4D3C1", 0.62 * ((q - 0.35) / 0.65)); }
+    const n = Math.ceil(w / 2); for (let k = 0; k < n; k++) { const q = k / (n - 1); caja(x + (w * k) / n, y, w / n + 0.7, h, q < 0.5 ? mezcla("#CFE3F6", "#F6FAFE", q * 2) : mezcla("#F6FAFE", "#F2DCE1", (q - 0.5) * 2)); }
+    const m = Math.ceil(h / 2); for (let k = 0; k < m; k++) { const q = k / (m - 1); if (q > 0.35) caja(x, y + (h * k) / m, w, h / m + 0.7, "#E9BFC8", 0.5 * ((q - 0.35) / 0.65)); }
   };
   const pastel = (s) => PASTEL[[...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 6];
   const tapa = (l, img, x, y, h) => { const w = (h * 2) / 3; [6, 4, 2].forEach((k) => redonda(x - k / 2, y + k, w + k, h, 5, "#000000", 0.06)); if (img) g.drawImageInRect(img, new Rect(x, y, w, h)); else { redonda(x, y, w, h, 4, pastel(l.titulo)); texto(l.titulo, x + 6, y + 7, w - 10, h - 12, F.s(Math.max(7, h / 13)), C.tinta); } };
@@ -63,10 +70,10 @@ module.exports = async (LLAVE, BASE = "https://lectometro.pages.dev") => {
       if (w > h * 1.5) {
         const ch = h - m * 2, cw = (ch * 2) / 3, tw = w - m * 3 - cw, r2 = renglones(l.titulo, tw, 19); tapa(l, img, x + w - m - cw, y + m, ch);
         ceja("Voy leyendo", x + m, y + m); texto(cabe(l.titulo, tw, 19, 2), x + m, y + m + 14, tw, 25 * r2, F.l(19), C.tinta); texto(cabe(l.autor, tw, 12), x + m, y + m + 15 + 23 * r2, tw, 16, F.r(12), C.gris);
-        const R = 24, cx = x + m + 27, cy = y + h - m - 27; anillo(cx, cy, R, 6.5, pct(l), C.calido, "#D3C9BC"); texto(cien(l), cx - 27, cy - 8, 54, 18, F.m(13), C.tinta, "c");
+        const R = 24, cx = x + m + 27, cy = y + h - m - 27; anillo(cx, cy, R, 6.5, pct(l), C.calido, "#D5DFEA"); texto(cien(l), cx - 27, cy - 8, 54, 18, F.m(13), C.tinta, "c");
         texto(`pág. ${l.pag} de ${l.paginas}`, x + m + 65, cy - 17, tw - 62, 17, F.m(13), C.tinta); texto(l.llegada ? `Terminas el ${fecha(l.llegada)}` : l.faltaMin ? `≈ ${dur(l.faltaMin)} para terminar` : `Faltan ${pl(l.paginas - l.pag, "página", "páginas")}`, x + m + 65, cy + 1, tw - 60, 28, F.r(11), C.gris);
       } else {
-        tapa(l, img, x + m, y + m, 66); const cx = x + w - m - 28, cy = y + m + 30; anillo(cx, cy, 25, 7, pct(l), C.calido, "#D3C9BC"); texto(cien(l), cx - 28, cy - 8, 56, 18, F.m(14), C.tinta, "c");
+        tapa(l, img, x + m, y + m, 66); const cx = x + w - m - 28, cy = y + m + 30; anillo(cx, cy, 25, 7, pct(l), C.calido, "#D5DFEA"); texto(cien(l), cx - 28, cy - 8, 56, 18, F.m(14), C.tinta, "c");
         const tw = w - m * 2, r2 = renglones(l.titulo, tw, 14); texto(cabe(l.titulo, tw, 14, 2), x + m, y + h - m - 14 - 17 * r2, tw, 18 * r2, F.m(14), C.tinta); texto(`pág. ${l.pag} de ${l.paginas}`, x + m, y + h - m - 13, tw, 15, F.r(11), C.gris);
       }
     },
@@ -80,12 +87,12 @@ module.exports = async (LLAVE, BASE = "https://lectometro.pages.dev") => {
       caja(x, y, w, h, C.papel); const m = 16;
       if (w > h * 1.5) {
         const r = (h - m * 2) / 2 - 5; dib.anilloHoy(x + m + r + 5, y + h / 2, r, 32); const bx = x + m * 2 + r * 2 + 14, bw = x + w - m - bx; ceja("Tu semana", bx, y + m); racha(D.racha.actual, x + w - m, y + m);
-        texto(dur(D.semana.reduce((a, d) => a + d.min, 0)), bx, y + m + 15, bw, 28, F.l(22), C.tinta); dib.barras(bx, y + m + 48, bw, h - m * 2 - 48);
+        texto(dur(D.semanaMin != null ? D.semanaMin : D.semana.reduce((a, d) => a + d.min, 0)), bx, y + m + 15, bw, 28, F.l(22), C.tinta); dib.barras(bx, y + m + 48, bw, h - m * 2 - 48);
       } else { ceja("Hoy", x + m, y + m); racha(D.racha.actual, x + w - m, y + m); const r = (h - m * 2 - 24) / 2 - 5; dib.anilloHoy(x + w / 2, y + h - m - r - 4, r, 30); }
     },
     barras(x, y, w, h) {
       const tope = Math.max((D.semana[0].meta * 5) / 4, ...D.semana.map((d) => d.min)), e = 6, bw = (w - e * 6) / 7, bh = h - 14;
-      D.semana.forEach((d, k) => { const hoy = d.d === D.dia, v = Math.max(3, (bh * d.min) / tope), bx = x + k * (bw + e); redonda(bx, y + bh - v, bw, v, Math.min(3, v / 2), hoy ? C.calido : d.min >= d.meta ? C.azul : d.min ? "#A3B0BE" : C.linea); texto("LMMJVSD"[k], bx - 4, y + bh + 2, bw + 8, 12, hoy ? F.b(9) : F.r(9), hoy ? C.tinta : C.gris, "c"); });
+      D.semana.forEach((d, k) => { const hoy = d.d === D.dia, v = Math.max(3, (bh * d.min) / tope), bx = x + k * (bw + e); redonda(bx, y + bh - v, bw, v, Math.min(3, v / 2), hoy ? C.calido : d.min >= d.meta ? C.azul : d.min ? "#D9A5B0" : C.linea); texto("LMMJVSD"[k], bx - 4, y + bh + 2, bw + 8, 12, hoy ? F.b(9) : F.r(9), hoy ? C.tinta : C.gris, "c"); });
     },
     mes(x, y, w, h) {
       ceja(MESES[Number(D.dia.slice(5, 7)) - 1], x, y); racha(D.racha.actual, x + w, y); const cw = w / 7, y0 = y + 18, [a, m0] = D.dia.split("-").map(Number), hueco = (new Date(a, m0 - 1, 1).getDay() + 6) % 7, filas = Math.ceil((hueco + D.mes.length) / 7), ch = (h - 32) / filas, r = Math.min(cw, ch) / 2 - 0.4;
@@ -98,17 +105,17 @@ module.exports = async (LLAVE, BASE = "https://lectometro.pages.dev") => {
       [[leidos, leidos === 1 ? "día leído" : "días leídos"], [dur(total), "este mes"], [D.racha.mejor, "tu mejor racha"]].forEach(([v, s], k) => { const yy = y + m + k * (cw / 3); texto(v, sx, yy, sw, 27, F.l(21), C.tinta); texto(s, sx, yy + 24, sw, 14, F.r(11), C.gris); });
     },
     reto(x, y, w, h) {
-      caja(x, y, w, h, C.papel); const m = 16, R = D.reto, iw = w - m * 2, chico = w <= h * 1.5, max = chico ? 9 : 24, total = Math.min(max, Math.max(R.n, R.lomos.length)), lomos = R.lomos.slice(-max), e = 3, lw = Math.min(27, (iw - e * (total - 1)) / total), base = y + h - m - 24, tope = base - (y + m + 24);
-      ceja(`Reto ${D.dia.slice(0, 4)}`, x + m, y + m); texto(chico ? `${R.hechos}/${R.n}` : `${R.hechos} de ${R.n}`, x + w - m - 90, y + m - 2, 90, 18, F.m(13), C.tinta, "d");
+      caja(x, y, w, h, C.papel); const m = 16, R = D.reto, iw = w - m * 2, chico = w <= h * 1.5, max = chico ? 9 : 24, total = Math.min(max, R.sin ? R.lomos.length : Math.max(R.n, R.lomos.length)), lomos = R.lomos.slice(-max), e = 3, lw = Math.min(27, (iw - e * (total - 1)) / total), base = y + h - m - 24, tope = base - (y + m + 24);
+      ceja(`${R.sin ? "Tu" : "Reto"} ${D.dia.slice(0, 4)}`, x + m, y + m); texto(R.sin ? String(R.hechos) : chico ? `${R.hechos}/${R.n}` : `${R.hechos} de ${R.n}`, x + w - m - 90, y + m - 2, 90, 18, F.m(13), C.tinta, "d");
       for (let k = 0; k < total; k++) { const l = lomos[k], bx = x + m + k * (lw + e), v = l ? tope * Math.min(1, 0.6 + l.p / 1400) : tope * (0.6 + ((k * 37) % 28) / 100); if (l) { redonda(bx, base - v, lw, v, 2, pastel(l.t)); caja(bx, base - v + 6, lw, 1.4, "#000000", 0.2); caja(bx, base - 9, lw, 1.4, "#000000", 0.2); } else { redonda(bx, base - v, lw, v, 2, C.linea); redonda(bx + 1, base - v + 1, lw - 2, v, 1.5, C.papel); } }
-      redonda(x + m, base, iw, 4, 2, C.calido, 0.8); texto(R.hechos >= R.n ? "¡Reto cumplido!" : `${pl(R.n - R.hechos, "libro", "libros")} más${chico ? "" : " y lo logras"}`, x + m, y + h - m - 14, iw, 16, F.r(12), C.gris);
+      redonda(x + m, base, iw, 4, 2, C.calido, 0.8); texto(R.sin ? (R.hechos === 1 ? "libro terminado" : "libros terminados") : R.hechos >= R.n ? "¡Reto cumplido!" : `${pl(R.n - R.hechos, "libro", "libros")} más${chico ? "" : " y lo logras"}`, x + m, y + h - m - 14, iw, 16, F.r(12), C.gris);
     },
     vacio(x, y, w, h, a, b) { caja(x, y, w, h, C.papel); ceja("Lectómetro", x + 16, y + 16); texto(a, x + 16, y + h - 74, w - 32, 26, F.l(19), C.tinta); texto(b, x + 16, y + h - 48, w - 32, 34, F.r(11), C.gris); },
   };
   const lienzo = (fam, pinta) => { const [w, h] = medidas[fam]; g = new DrawContext(); g.size = new Size(w, h); g.opaque = true; g.respectScreenScale = true; pinta(w, h); return g.getImage(); };
 
   /* ---------- cronómetro: corre en vivo y se controla desde el widget ---------- */
-  const boton = (fila, t, id, fuerte, url) => { const b = fila.addStack(); b.backgroundColor = col(fuerte ? C.tinta : "#EADFD0"); b.cornerRadius = 15; b.setPadding(7, 14, 7, 14); b.centerAlignContent(); const x = b.addText(t); x.font = F.s(13); x.textColor = col(fuerte ? C.papel : C.tinta); x.lineLimit = 1; if (id && typeof b.setAction === "function") b.setAction(t, { id }); else b.url = url || BASE + "/leer"; };
+  const boton = (fila, t, id, fuerte, url) => { const b = fila.addStack(); b.backgroundColor = col(fuerte ? C.tinta : "#CDE1F4"); b.cornerRadius = 15; b.setPadding(7, 14, 7, 14); b.centerAlignContent(); const x = b.addText(t); x.font = F.s(13); x.textColor = col(fuerte ? C.papel : C.tinta); x.lineLimit = 1; if (id && typeof b.setAction === "function") b.setAction(t, { id }); else b.url = url || BASE + "/leer"; };
   const cronometro = (w, fam) => {
     const a = D.activa, l = (a && D.libros.find((x) => x.id === a.libro)) || D.libros[0], izq = (s, f, c, n = 1) => { const x = w.addText(s); x.font = f; x.textColor = col(c); x.lineLimit = n; x.leftAlignText(); return x; };
     w.backgroundColor = col(C.papel); w.setPadding(16, 16, 14, 16); w.url = BASE + "/leer";

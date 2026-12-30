@@ -1,5 +1,8 @@
 // Lectómetro · utilidades, estado, API y cálculos
 import { calcularGustos } from "./gustos.js";
+/* iOS 15.0 a 15.3 no trae estas dos funciones y la app se quedaba en blanco */
+if (![].at) Object.defineProperty(Array.prototype, "at", { value(i) { return this[i < 0 ? this.length + i : i]; }, configurable: true, writable: true });
+Object.hasOwn ??= (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -7,7 +10,7 @@ export const fmtN = (n) => Math.round(Number(n) || 0).toLocaleString("es-MX");
 export const pl = (n, uno, varios) => `${fmtN(n)} ${Math.round(n) === 1 ? uno : varios}`;
 const pad = (n) => String(n).padStart(2, "0");
 export function fmtClock(s) { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ":" + pad(m) : pad(m)) + ":" + pad(x); }
-export function fmtDur(s) { s = Math.round(s); if (s < 60) return s + " s"; const m = Math.round(s / 60); if (m < 60) return m + " min"; const h = Math.floor(m / 60), r = m % 60; return h + " h" + (r ? " " + r + " min" : ""); }
+export function fmtDur(s) { s = Math.round(s); if (s < 60) return s + " s"; const m = Math.floor(s / 60); if (m < 60) return m + " min"; const h = Math.floor(m / 60), r = m % 60; return h + " h" + (r ? " " + r + " min" : ""); }
 export function dayKey(ms) { const d = new Date(ms); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
 export function addDays(key, n) { const [y, m, d] = key.split("-").map(Number); return dayKey(new Date(y, m - 1, d + n).getTime()); }
 export function weekStart(ms) { const d = new Date(ms); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); }
@@ -28,27 +31,33 @@ export const IDIOMAS = [["", "Todos"], ["spa", "Español"], ["eng", "Inglés"], 
 export const NIVELES = [{ n: "Principiante", min: 0, l: "I", d: "Tus primeras páginas" }, { n: "Intermedio", min: 600, l: "II", d: "Ya tienes el hábito" }, { n: "Avanzado", min: 2000, l: "III", d: "Lees con constancia" }, { n: "Maestro", min: 5000, l: "IV", d: "Referente de tu círculo" }, { n: "Legendario", min: 10000, l: "V", d: "Una leyenda lectora" }];
 export function nivelDe(xp) { let i = 0; NIVELES.forEach((n, k) => { if (xp >= n.min) i = k; }); const cur = NIVELES[i], next = NIVELES[i + 1]; return { i, cur, next, pct: next ? Math.min(1, (xp - cur.min) / (next.min - cur.min)) : 1, falta: next ? next.min - xp : 0 }; }
 export const REACCIONES = [["me_gusta", "👍", "Me gusta"], ["me_encanta", "❤️", "Me encanta"], ["me_divierte", "😂", "Me divierte"], ["me_asombra", "😮", "Me asombra"], ["me_entristece", "😢", "Me entristece"], ["lo_quiero_leer", "📚", "Lo quiero leer"]];
-export const VIS = { todos: ["Todos", "Cualquier persona con cuenta en Lectómetro"], amistades: ["Amistades", "Solo las personas que aceptaste como amistad"], elegidos: ["Contactos elegidos", "Solo las amistades que tú elijas, una por una"], yo: ["Solo yo", "Nadie más; es tu diario privado"] };
+export const VIS = { todos: ["Todos", "Cualquier persona con cuenta en Lectómetro"], amistades: ["Amistades", "Solo las personas que aceptaste como amistad"], elegidos: ["Contactos elegidos", "Solo las amistades que tú elijas, una por una"], yo: ["Solo yo", "Ninguna otra persona que use la app"] };
 
 /* ---------- estado ---------- */
-export const S = { yo: null, libros: {}, estante: {}, lecturas: [], activa: null, amigos: [], recibidas: [], enviadas: [], elegidos: [], compras: [], noLeidos: 0, aplaudidos: [], notas: [], cache: {}, ruta: "/", focoAbierto: false };
+export const S = { yo: null, libros: {}, estante: {}, lecturas: [], activa: null, amigos: [], recibidas: [], enviadas: [], elegidos: [], compras: [], noLeidos: 0, aplaudidos: [], notas: [], cache: {}, ruta: "/", focoAbierto: false, cargado: 0 };
 
 /* ---------- API ---------- */
-export class ErrorApi extends Error { constructor(m, s) { super(m); this.status = s; } }
+let cambios = 0; // sube al enviar algo y al recibir respuesta: si se mueve mientras cargan tus datos, lo que llega ya es viejo
+export class ErrorApi extends Error { constructor(m, s, d) { super(m); this.status = s; this.datos = d; } }
 export async function api(path, { method = "GET", body } = {}) {
-  let r;
-  try { r = await fetch("/api/" + path, { method, credentials: "same-origin", headers: { "content-type": "application/json", "x-lm": "1", "x-tz": String(new Date().getTimezoneOffset()) }, body: body ? JSON.stringify(body) : undefined }); }
+  let r; const envia = method !== "GET"; if (envia) cambios++;
+  try { r = await fetch("/api/" + path, { method, credentials: "same-origin", headers: { "content-type": "application/json", "x-lm": "1", "x-tz": String(new Date().getTimezoneOffset()), "x-zona": Intl.DateTimeFormat().resolvedOptions().timeZone || "" }, body: body ? JSON.stringify(body) : undefined }); }
   catch { throw new ErrorApi("Sin conexión. Revisa tu internet e intenta de nuevo.", 0); }
   let d = {}; try { d = await r.json(); } catch {}
-  if (!r.ok) { if (r.status === 401 && !/^(entrar|registro|recuperar)/.test(path)) window.dispatchEvent(new Event("lm:salir")); throw new ErrorApi(d.error || "No se pudo completar. Revisa tu conexión.", r.status); }
+  if (envia) cambios++;
+  if (!r.ok) { if (r.status === 401 && !/^(entrar|registro|recuperar)/.test(path)) window.dispatchEvent(new Event("lm:salir")); if (r.status === 428 && S.yo) location.reload(); throw new ErrorApi(d.error || "No se pudo completar. Revisa tu conexión.", r.status, d); }
   return d;
 }
 /* Dentro de la app de Mac o iPhone: que sus widgets se actualicen ya */
 export const nativa = () => !!window.webkit?.messageHandlers?.lectometro;
 export function avisarNativa() { try { window.webkit?.messageHandlers?.lectometro?.postMessage("cambio"); } catch {} }
+let pedida = 0, puesta = 0; // número de la última carga pedida y de la última que se puso en pantalla
+/* Trae todos tus datos. Si mientras llegaban empezaste a leer, pausaste o guardaste algo, se piden otra vez: lo viejo no borra lo nuevo */
 export async function cargarYo() {
-  const d = await api("yo");
-  Object.assign(S, { yo: d.yo, libros: d.libros, estante: d.estante, lecturas: d.lecturas, activa: d.activa, amigos: d.amigos, recibidas: d.recibidas, enviadas: d.enviadas, elegidos: d.elegidos, compras: d.compras || [], noLeidos: d.noLeidos, aplaudidos: d.aplaudidos });
+  let d, n, antes;
+  for (let k = 0; k < 5; k++) { antes = cambios; n = ++pedida; d = await api("yo"); if (antes === cambios) break; }
+  if (n < puesta) return d; puesta = n; S.cargado = Date.now(); // ya había llegado una carga más nueva
+  Object.assign(S, { yo: d.yo, libros: d.libros, estante: d.estante, lecturas: d.lecturas, activa: d.activa, amigos: d.amigos, recibidas: d.recibidas, enviadas: d.enviadas, elegidos: d.elegidos, compras: d.compras || [], noLeidos: d.noLeidos, aplaudidos: d.aplaudidos, tema: d.tema || null });
   avisarNativa();
   return d;
 }
@@ -66,12 +75,19 @@ export function rachas(ses) {
 }
 /* Racha: solo cuentan los días en que se cumplió la meta diaria (minutos; los registros sin cronómetro se estiman a 230 palabras/min) */
 export const minEstimados = (s) => (s.s > 0 ? s.s / 60 : (pagsDe(s) * ppag(s.l)) / 230);
-export function minutosPorDia(ses = S.lecturas) { const m = {}; ses.forEach((s) => { const k = dayKey(s.i); m[k] = (m[k] || 0) + minEstimados(s); }); return m; }
+const memoDias = new WeakMap(); // S.lecturas llega completa en cada carga: con la misma lista, los mismos minutos
+const guardadosPorDia = (ses) => { let m = memoDias.get(ses); if (!m) { m = {}; ses.forEach((s) => { const k = dayKey(s.i); m[k] = (m[k] || 0) + minEstimados(s); }); memoDias.set(ses, m); } return m; };
+export const minutosPorDia = (ses = S.lecturas) => ({ ...guardadosPorDia(ses) });
+/* Minutos de un día. Una sesión cuenta para el día en que empezó, aunque cruce la medianoche: así se guarda. conActiva=false: solo lo ya guardado */
+export function minutosDe(dia, conActiva = true) { return (guardadosPorDia(S.lecturas)[dia] || 0) + (conActiva && S.activa && dayKey(S.activa.i) === dia ? Math.max(0, transcurrido(S.activa)) / 60 : 0); }
+export const minutosHoy = (conActiva = true) => minutosDe(dayKey(Date.now()), conActiva);
+/* Lo guardado más la sesión en curso, en su día */
+export function minutosConActiva() { const m = minutosPorDia(); if (S.activa) { const d = dayKey(S.activa.i); m[d] = minutosDe(d); } return m; }
 /* Cada día se juzga con la meta que tenía ese día: cambiarla hoy no borra tu racha */
-export function metaEn(dia) { const h = S.yo?.metas || [], act = S.yo?.meta_diaria || 20; if (!h.length || dia >= dayKey(Date.now())) return act; let v = h[0][1]; for (const [d, m] of h) if (d <= dia) v = m; return v || act; }
-export function diasCumplidos(ses = S.lecturas) { const m = minutosPorDia(ses); return Object.keys(m).filter((k) => m[k] >= metaEn(k)); }
-export function rachaMeta() {
-  const ds = diasCumplidos().sort(); let best = 0, run = 0, prev = null;
+export function metaEn(dia) { const h = S.yo?.metas || [], act = S.yo?.meta_diaria || 20; if (!h.length) return act; let v = h[0][1]; for (const [d, m] of h) if (d <= dia) v = m; return v || act; }
+export function diasCumplidos(conActiva = true) { const m = conActiva ? minutosConActiva() : minutosPorDia(); return Object.keys(m).filter((k) => m[k] >= metaEn(k)); }
+export function rachaMeta(conActiva = true) {
+  const ds = diasCumplidos(conActiva).sort(); let best = 0, run = 0, prev = null;
   ds.forEach((d) => { run = prev && addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; });
   const hoy = dayKey(Date.now()), ayer = addDays(hoy, -1); let actual = 0;
   if (ds.length && (ds.at(-1) === hoy || ds.at(-1) === ayer)) { actual = 1; for (let k = ds.length - 1; k > 0; k--) { if (addDays(ds[k - 1], 1) === ds[k]) actual++; else break; } }
@@ -82,8 +98,11 @@ export const medible = (s) => { const p = pagsDe(s); return p > 0 && s.s > 30 &&
 export function ppmDe(ses) { let pal = 0, min = 0; ses.filter(medible).forEach((s) => { pal += pagsDe(s) * ppag(s.l); min += s.s / 60; }); return min > 0 ? pal / min : 0; }
 /* Tiempo estimado para terminar, en segundos; 0 si aún no hay con qué calcularlo */
 export function faltaLeer(id) { const L = S.libros[id], e = S.estante[id]; if (!L || !e || e.estado === "terminado") return 0; const ppm = ppmDe(S.lecturas.filter((s) => s.l === id)) || ppmDe(S.lecturas), f = L.paginas - (e.pag || 0); return ppm && f > 0 ? ((f * ppag(id)) / ppm) * 60 : 0; }
-export function xpDe() { let min = 0, p = 0; S.lecturas.forEach((s) => { min += (s.s || 0) / 60; p += pagsDe(s); }); const t = Object.values(S.estante).filter((b) => b.estado === "terminado").length; return Math.round(min + p + t * 100); }
-export function semana() { const ini = weekStart(Date.now()), fin = ini + 7 * 864e5; const ses = S.lecturas.filter((s) => s.i >= ini && s.i < fin); return { ses, min: ses.reduce((a, s) => a + (s.s || 0) / 60, 0), dias: new Set(ses.map((s) => dayKey(s.i))).size, pags: ses.reduce((a, s) => a + pagsDe(s), 0) }; }
+/* Un libro que ya terminaste cuenta como leído aunque lo estés releyendo: volver a él no quita XP, nivel ni insignias. fin en 0: leído, sin fecha */
+export const leido = (b) => b?.estado === "terminado" || b?.fin != null;
+export function xpDe() { let min = 0, p = 0; S.lecturas.forEach((s) => { min += (s.s || 0) / 60; p += pagsDe(s); }); const t = Object.values(S.estante).filter(leido).length; return Math.round(min + p + t * 100); }
+/* Los mismos minutos que la figura y la tira de la semana: con registros sin cronómetro y la sesión en curso */
+export function semana() { const ini = weekStart(Date.now()), m = minutosConActiva(), ds = [...Array(7)].map((_, k) => dayKey(ini + k * 864e5 + 3 * 3600e3)), leidos = ds.filter((d) => d in m); return { min: leidos.reduce((a, d) => a + m[d], 0), dias: leidos.length, pags: S.lecturas.reduce((a, s) => a + (s.i >= ini ? pagsDe(s) : 0), 0) }; }
 export function statsLibro(id) {
   const ses = S.lecturas.filter((s) => s.l === id), seg = ses.reduce((a, s) => a + (s.s || 0), 0), pags = ses.reduce((a, s) => a + pagsDe(s), 0), cron = ses.filter(medible);
   return { ses, seg, pags, sesiones: ses.length, mejorRacha: rachas(ses).mejor, ppm: ppmDe(ses), larga: ses.reduce((a, s) => Math.max(a, s.s || 0), 0), diasLeidos: dias(ses).length, pph: cron.length ? cron.reduce((a, s) => a + pagsDe(s), 0) / (cron.reduce((a, s) => a + s.s, 0) / 3600) : 0, primero: ses.length ? Math.min(...ses.map((s) => s.i)) : null, ultimo: ses.length ? Math.max(...ses.map((s) => s.i + s.s * 1000)) : null };
@@ -94,11 +113,9 @@ export function gustos() {
   return calcularGustos(Object.entries(S.estante).filter(([id, b]) => b.estado !== "lista" && S.libros[id]).map(([id, b]) => ({ autor: S.libros[id].autor, genero: S.libros[id].genero, terminado: b.estado === "terminado", pags: 0, min: 0, ultimo: b.fin || b.ini, ...(porLibro[id] || {}) })));
 }
 export const transcurrido = (a) => (a ? (a.acum || 0) + (a.corriendo ? (Date.now() - a.desde) / 1000 : 0) : 0);
-/* conActiva=false: solo lo ya guardado, para saber si la sesión en curso es la que cumple la meta */
-export function minutosHoy(conActiva = true) { const k = dayKey(Date.now()); return S.lecturas.filter((s) => dayKey(s.i) === k).reduce((a, s) => a + minEstimados(s), 0) + (conActiva && S.activa ? transcurrido(S.activa) / 60 : 0); }
 export function paginasHoy() { const k = dayKey(Date.now()); return S.lecturas.filter((s) => dayKey(s.i) === k).reduce((a, s) => a + pagsDe(s), 0); }
 export function insignias() {
-  const ses = S.lecturas, r = rachaMeta(), pags = ses.reduce((a, s) => a + pagsDe(s), 0), term = Object.values(S.estante).filter((b) => b.estado === "terminado").length;
+  const ses = S.lecturas, r = rachaMeta(false), pags = ses.reduce((a, s) => a + pagsDe(s), 0), term = Object.values(S.estante).filter(leido).length;
   const hora = (s) => new Date(s.i).getHours();
   const m = {}; ses.forEach((s) => { const w = dayKey(weekStart(s.i)); (m[w] = m[w] || new Set()).add(dayKey(s.i)); }); const maxSem = Math.max(0, ...Object.values(m).map((x) => x.size));
   return [
@@ -106,9 +123,9 @@ export function insignias() {
     { ic: "✓", n: "Primer libro", d: "Termina un libro", on: term >= 1 },
     { ic: "×5", n: "Estante de cinco", d: "Termina 5 libros", on: term >= 5 },
     { ic: "×12", n: "Un libro al mes", d: "Termina 12 libros", on: term >= 12 },
-    { ic: "3d", n: "Racha de 3", d: "Lee 3 días seguidos", on: r.mejor >= 3 },
-    { ic: "7d", n: "Semana redonda", d: "Lee 7 días seguidos", on: r.mejor >= 7 },
-    { ic: "30d", n: "Mes de hierro", d: "Lee 30 días seguidos", on: r.mejor >= 30 },
+    { ic: "3d", n: "Racha de 3", d: "Cumple tu meta 3 días seguidos", on: r.mejor >= 3 },
+    { ic: "7d", n: "Semana redonda", d: "Cumple tu meta 7 días seguidos", on: r.mejor >= 7 },
+    { ic: "30d", n: "Mes de hierro", d: "Cumple tu meta 30 días seguidos", on: r.mejor >= 30 },
     { ic: "1k", n: "Mil páginas", d: "Suma 1,000 páginas", on: pags >= 1000 },
     { ic: "60′", n: "Maratón", d: "Una sesión de 60 min", on: ses.some((s) => s.s >= 3600) },
     { ic: "am", n: "Madrugador", d: "Lee antes de las 7 am", on: ses.some((s) => s.s > 0 && hora(s) >= 4 && hora(s) < 7) },

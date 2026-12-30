@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="es" data-theme="light" data-fondo="beige">
+<html lang="es" data-theme="light" data-fondo="vino">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lectómetro</title>
 <meta name="description" content="Busca cualquier libro del mundo, mide tu lectura, sube de nivel y compártelo con tus amistades.">
-<meta name="theme-color" content="#F1EADF">
+<meta name="theme-color" content="#DDECFA">
 <meta property="og:title" content="Lectómetro">
 <meta property="og:description" content="Lee más. Compártelo con quien quieras.">
-<meta property="og:image" content="/og.png">
+<meta property="og:image" content="https://lectometro.pages.dev/og.png?v=2">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://lectometro.pages.dev/">
@@ -22,9 +22,27 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Lectómetro">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400&display=swap">
+<!-- media="print": las fuentes no detienen la página; app.js las activa cuando llegan -->
+<link rel="stylesheet" id="fuentes" media="print" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..500&family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400&display=swap">
 <link rel="stylesheet" href="/styles.css">
 <script type="module" src="/js/app.js"></script>
+<!-- Se piden todos a la vez y no en cadena. figuras.js no va aquí: solo la descarga quien entra (meta.js) -->
+<link rel="modulepreload" href="/js/base.js">
+<link rel="modulepreload" href="/js/ui.js">
+<link rel="modulepreload" href="/js/portada.js">
+<link rel="modulepreload" href="/js/social.js">
+<link rel="modulepreload" href="/js/avisos.js">
+<link rel="modulepreload" href="/js/widgets.js">
+<link rel="modulepreload" href="/js/meta.js">
+<link rel="modulepreload" href="/js/gustos.js">
+<link rel="modulepreload" href="/js/pantalla.js">
+<link rel="modulepreload" href="/js/panel.js">
+<link rel="modulepreload" href="/js/legal.js">
+<link rel="modulepreload" href="/js/club.js">
+<link rel="modulepreload" href="/js/niveles.js">
+<link rel="modulepreload" href="/js/motor.js">
+<link rel="modulepreload" href="/js/motor3d.js">
+<style>@keyframes espera{from,to{visibility:hidden}}</style>
 </head>
-<body><div style="min-height:100dvh;display:grid;place-items:center;color:#7D8696;font-family:system-ui">Cargando Lectómetro…</div><noscript><main style="max-width:60ch;margin:40px auto;padding:0 20px;font-family:system-ui"><h1>Lectómetro: registra tus lecturas gratis</h1><p>App gratuita en español para llevar tus libros: busca cualquier título, mide tu tiempo de lectura, mantén tu racha, sigue tu avance con widgets y comparte opiniones con tus amistades. Activa JavaScript para usarla.</p></main></noscript></body>
+<body><div style="min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:14px;color:#69454F;font-family:system-ui">Cargando Lectómetro…<a href="" style="color:#44617E;padding:10px;animation:espera 8s!important">Reintentar</a></div><noscript><main style="max-width:60ch;margin:40px auto;padding:0 20px;font-family:system-ui"><h1>Lectómetro: registra tus lecturas gratis</h1><p>App gratuita en español para llevar tus libros: busca cualquier título, mide tu tiempo de lectura, mantén tu racha, sigue tu avance con widgets y comparte opiniones con tus amistades. Activa JavaScript para usarla.</p></main></noscript></body>
 </html>

@@ -1,0 +1,22 @@
+-- Audios, fotos y ligas en mensajes; autorizaciones, revisión de contenido, reportes y bloqueos; bingo, buzón y tema del mes
+ALTER TABLE mensajes ADD COLUMN adj TEXT;
+ALTER TABLE mensajes ADD COLUMN adj_tipo TEXT;
+ALTER TABLE mensajes ADD COLUMN adj_dur INTEGER;
+ALTER TABLE mensajes ADD COLUMN liga TEXT;
+ALTER TABLE mensajes ADD COLUMN trans TEXT;
+ALTER TABLE usuarios ADD COLUMN acepto_ver TEXT;
+ALTER TABLE usuarios ADD COLUMN acepto_en INTEGER;
+ALTER TABLE usuarios ADD COLUMN pausado INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE consentimientos (user_id TEXT NOT NULL, version TEXT NOT NULL, que TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (user_id, version, que));
+CREATE TABLE adjuntos (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, para TEXT NOT NULL, mime TEXT NOT NULL, datos TEXT NOT NULL, estado TEXT NOT NULL DEFAULT 'ok', creado INTEGER NOT NULL);
+CREATE INDEX idx_adj_u ON adjuntos(user_id);
+CREATE INDEX idx_adj_p ON adjuntos(para);
+CREATE TABLE incidentes (id TEXT PRIMARY KEY, t INTEGER NOT NULL, user_id TEXT, persona TEXT, reporta TEXT, motivo TEXT NOT NULL, origen TEXT NOT NULL, ref TEXT, extracto TEXT, huella TEXT, bloqueado INTEGER NOT NULL DEFAULT 0, estado TEXT NOT NULL DEFAULT 'abierto', cerrado INTEGER);
+CREATE INDEX idx_inc ON incidentes(estado, t);
+CREATE INDEX idx_inc_u ON incidentes(user_id, t);
+CREATE TABLE bloqueos (de TEXT NOT NULL, para TEXT NOT NULL, creado INTEGER NOT NULL, PRIMARY KEY (de, para));
+CREATE TABLE sugerencias (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, texto TEXT NOT NULL, mencion INTEGER NOT NULL DEFAULT 0, estado TEXT NOT NULL DEFAULT 'nueva', respuesta TEXT DEFAULT '', creado INTEGER NOT NULL, cambio INTEGER);
+CREATE INDEX idx_sug ON sugerencias(estado, creado);
+CREATE TABLE temas (id TEXT PRIMARY KEY, mes TEXT NOT NULL, user_id TEXT NOT NULL, titulo TEXT NOT NULL, descr TEXT DEFAULT '', paleta TEXT NOT NULL, creado INTEGER NOT NULL, UNIQUE (mes, user_id));
+CREATE TABLE votos (mes TEXT NOT NULL, user_id TEXT NOT NULL, tema_id TEXT NOT NULL, creado INTEGER NOT NULL, PRIMARY KEY (mes, user_id));
+CREATE TABLE bingos (user_id TEXT NOT NULL, mes TEXT NOT NULL, datos TEXT NOT NULL, PRIMARY KEY (user_id, mes));

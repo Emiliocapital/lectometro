@@ -7,3 +7,7 @@ binding = "DB"
 database_name = "lectometro"
 database_id = "1c4a446f-8f57-491b-9384-7c82777b11f3"
 migrations_dir = "migrations"
+
+# Revisa fotos, audios y mensajes antes de entregarlos (lib/revision.js)
+[ai]
+binding = "AI"
