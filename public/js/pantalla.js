@@ -8,10 +8,10 @@ const esIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh
 const esMac = () => /macintosh/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1);
 let codigoActual = "";
 
-/* Código completo: no baja nada más, así que lo que se pega es lo que corre. La llave va al final, lejos de lo que se ve al compartir pantalla */
+/* «var» y no «const»: si alguien lo pega dos veces en el mismo script, también corre. Código completo: no baja nada más, así que lo que se pega es lo que corre. La llave va al final, lejos de lo que se ve al compartir pantalla */
 async function codigo(llave) {
   const r = await fetch("/widget-iphone.js", { cache: "no-cache" }), t = await r.text(); if (!r.ok || !t.includes("module.exports = async")) throw new Error("No se pudo preparar tu código. Intenta otra vez.");
-  return t.replace("module.exports = async", "const lectometro = async").trim() + `\nawait lectometro("${llave}", "${location.origin}");\nScript.complete();\n`;
+  return t.replace("module.exports = async", "var lectometro = async").trim() + `\nawait lectometro("${llave}", "${location.origin}");\nScript.complete();\n`;
 }
 
 export async function vWidgets(el) {
