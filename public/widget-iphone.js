@@ -1,4 +1,4 @@
-// LECTOMETRO-WIDGET 3 · dibuja los widgets de Lectómetro en Scriptable.
+// LECTOMETRO-WIDGET 4 · dibuja los widgets de Lectómetro en Scriptable.
 // Este código es solo tuyo: no lo compartas. Tus amistades copian el suyo en Lectómetro → Perfil → Widgets.
 module.exports = async (LLAVE, BASE = "https://lectometro.pages.dev", VIDRIO = false) => {
   const fm = FileManager.local(), ruta = (n) => fm.joinPath(fm.documentsDirectory(), n);
@@ -181,7 +181,13 @@ module.exports = async (LLAVE, BASE = "https://lectometro.pages.dev", VIDRIO = f
   };
   const cual = (p) => { p = llano(p); return Object.keys(TIPOS).find((k) => p && (k.startsWith(p) || p.startsWith(k))) || { racha: "hoy", semana: "hoy", mes: "calendario", libro: "avance", temporizador: "cronometro" }[p] || "avance"; };
 
-  if (config.runsInWidget) { Script.setWidget(await arma(cual(args.widgetParameter), config.widgetFamily || "small")); return; }
+  /* «portada: hábitos»: después del tipo, cualquier parte del título elige el libro entre los que estás leyendo. Si no hay ninguno así, sale el de siempre */
+  const elige = (p) => {
+    const limpio = (t) => llano(t).replace(/[^a-z0-9ñ]+/g, " ").trim(), k = cual(p), [, ...resto] = limpio(p).split(" "); if (!D || k === "cronometro" || !resto.length || limpio(p) === limpio(TIPOS[k])) return k;
+    const i = D.libros.findIndex((l) => { const t = " " + limpio(l.titulo); return resto.every((x) => t.includes(" " + x)); }); if (i > 0) D.libros.unshift(...D.libros.splice(i, 1)); return k;
+  };
+
+  if (config.runsInWidget) { Script.setWidget(await arma(elige(args.widgetParameter), config.widgetFamily || "small")); return; }
   // Al tocar ▶ dentro de Scriptable: vista previa
   const a = new Alert(), ks = Object.keys(TIPOS); a.title = D ? `¡Conectado, ${D.nombre}!` : cerrada ? "Tu código ya no sirve" : "Sin conexión";
   a.message = D ? "Toca uno para verlo. Para ponerlo: mantén presionada tu pantalla de inicio → Editar → Agregar widget → Scriptable. Luego edita el widget y en Parameter escribe su nombre: " + ks.join(", ") + "." : cerrada ? "En Lectómetro abre Perfil → Widgets y copia tu código otra vez." : "Revisa tu internet e intenta de nuevo.";

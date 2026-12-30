@@ -17,14 +17,16 @@ async function codigo(llave) {
 }
 
 export async function vWidgets(el) {
-  const ios = esIOS(), app = nativa();
+  const ios = esIOS(), app = nativa(), leyendo = Object.keys(S.estante).filter((id) => S.estante[id].estado === "leyendo" && S.libros[id]).map((id) => S.libros[id]);
   const iphone = `<section class="${ios || !esMac() ? "" : "sec"} stack" style="gap:16px"><h2>En tu iPhone</h2>${ios ? "" : `<p class="muted" style="margin:0">Abre esta página en tu iPhone.</p>`}
     <div class="stack" style="gap:8px"><b style="font-weight:500">¿Cómo está tu pantalla de inicio?</b><div class="seg" role="group" aria-label="Estilo de tu pantalla de inicio">${[[false, "A color"], [true, "Transparente o con tinte"]].map(([v, t]) => `<button type="button" data-w-vidrio="${v}" aria-pressed="${vidrio() === v}">${t}</button>`).join("")}</div><span class="muted small">Si la cambias después, copia tu código otra vez.</span></div>
     ${guiaHTML({ instalar: `<a class="btn" href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener noreferrer">Instalar</a>`, copiar: `<button class="btn primary" data-w-copiar>Copiar mi código</button>`, pegar: `<a class="btn" href="scriptable:///add">Abrir Scriptable</a>`, poner: "" })}
     <div id="wEstado" role="status"></div>
     <details class="w-cod"><summary>Ver el código</summary><div id="wCodigo"><button class="btn sm" data-w-ver>Mostrar</button></div></details>
     <div class="stack" style="gap:8px"><b style="font-weight:500">¿Cuál quieres ver?</b><span class="muted small">Escribe la palabra en <b>Parameter</b>.</span>
-      <div class="cuales">${CUALES.map(([k, d]) => `<button type="button" data-w-palabra="${k}"><b>${k}</b><span>${d}</span></button>`).join("")}</div></div></section>`;
+      <div class="cuales">${CUALES.map(([k, d]) => `<button type="button" data-w-palabra="${k}"><b>${k}</b><span>${d}</span></button>`).join("")}</div></div>
+    ${leyendo.length > 1 ? `<div class="stack" style="gap:8px"><b style="font-weight:500">¿Qué libro sale en «portada»?</b><span class="muted small">El último que leíste. Para elegir otro, tócalo y pégalo en <b>Parameter</b>. Para «avance» cambia la primera palabra.</span>
+      <div class="cuales">${leyendo.map((l) => `<button type="button" data-w-palabra="${esc("portada: " + l.titulo)}"><b>${esc(l.titulo)}</b><span>${esc(l.autor || "")}</span></button>`).join("")}</div></div>` : ""}</section>`;
   const mac = `<section class="${esMac() ? "" : "sec"} stack" style="gap:14px"><h2>En tu Mac</h2>${app ? `<p class="muted" style="margin:0">Ya estás en la app. Haz clic derecho en el escritorio → <b>Editar widgets</b> → Lectómetro, y arrastra los que quieras.</p>` : `<p class="muted" style="margin:0;max-width:60ch">Descarga la app, ábrela e inicia sesión. Luego haz clic derecho en el escritorio → <b>Editar widgets</b> → Lectómetro.</p><div class="row" style="gap:10px"><a class="btn ${esMac() ? "primary" : ""}" href="/api/descargar/mac">Descargar para Mac</a><span class="muted small">macOS 15 o más nuevo</span></div><p class="notice">La primera vez, macOS avisa que no puede verificarla porque no viene de la App Store. Ábrela desde Configuración del Sistema → Privacidad y seguridad → «Abrir de todos modos».</p>`}</section>`;
   el.innerHTML = `<div class="w-portada"><img src="/capturas/widgets-iphone.jpg?v=2" alt="Widgets de Lectómetro: avance, portada, hoy, calendario y reto" width="1150" height="602"></div>
   ${esMac() ? mac + iphone : iphone + mac}
