@@ -6,6 +6,20 @@
 
 ![Widgets de Lectómetro](public/capturas/widgets-iphone.jpg)
 
+<details>
+<summary><b>In English</b></summary>
+
+Lectómetro is a free reading tracker. The interface is in Spanish. Time your reading, keep a streak, set a yearly goal and share books with friends.
+
+- **No framework and no build step:** plain JavaScript modules on Cloudflare Pages Functions, D1 and Workers AI.
+- **Custom book animation:** a small WebGL renderer draws a 3D book opening, with bending pages, paper grain, soft shadows and dust particles. See [`motor3d.js`](public/js/motor3d.js).
+- **Goals you can see:** a cup fills up, a flower opens or a cat falls asleep as you read.
+- **Shared photos are checked first:** an AI model reviews photos and audio before they are delivered, and people can report and block.
+
+Code comments are in Spanish. Issues in English are welcome.
+
+</details>
+
 ## Úsala
 
 | Dónde | Cómo |
@@ -64,3 +78,7 @@ El aviso de privacidad toma el nombre, domicilio y contacto de quien responde po
 Los datos de libros vienen de [Open Library](https://openlibrary.org) y Google Libros.
 
 ¿Encontraste un error o tienes una idea? Abre un [issue](../../issues).
+
+## Licencia
+
+[MIT](LICENSE): puedes usar, cambiar y compartir el código si conservas el aviso de autoría. Las portadas de los libros son de sus editoriales y no están incluidas.
