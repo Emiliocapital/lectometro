@@ -5,7 +5,7 @@ import { ir, render, topbar, tarjetaLibro, selVis } from "./app.js";
 import { vRecordatorios, soltarDispositivo, invitaMensajes } from "./avisos.js";
 import { vWidgets } from "./pantalla.js";
 import { vPanel } from "./panel.js";
-import { libreroHTML } from "./niveles.js";
+import { libreroHTML, activarTomos } from "./niveles.js";
 import { metaTexto } from "./meta.js";
 
 export const nivelChip = (i) => `<span class="nivel-chip ${i >= 4 ? "leyenda" : ""}" style="--c:var(--nv${i})"><i>${NIVELES[i].l}</i>${NIVELES[i].n}</span>`;
@@ -179,6 +179,7 @@ function vPremios(el) {
   el.innerHTML = `<section class="sec" id="tema"><span class="cargando"></span></section><section class="sec"><h2>Tu colección</h2><p class="muted" style="margin:0;max-width:62ch">Cada nivel es un tomo con funciones nuevas. Se abren leyendo: 1 XP por minuto, 1 por página y 100 por libro terminado.</p>${libreroHTML()}</section>
   <section class="sec"><h2>Colores de la app</h2><div class="fondos">${FONDOS.map((f) => `<button class="fondo-op" data-fondo="${f.k}" aria-pressed="${act === f.k}" ${f.nivel > i && S.tema?.paleta !== f.k ? "disabled" : ""}><span class="m" style="background:${f.m}"></span><b style="font-weight:500">${f.nivel > i ? "🔒 " : ""}${f.n}</b><small>${f.nivel > i ? "Nivel " + NIVELES[f.nivel].n : f.d}</small></button>`).join("")}</div></section>
   <section class="sec"><h2>Sonidos para leer</h2><div class="row" style="gap:6px">${SONIDOS.map((x) => `<span class="chip">${x.nivel > i ? "🔒" : "✓"} ${x.n} · ${NIVELES[x.nivel].n}</span>`).join("")}</div><span class="muted small">Se activan dentro de la pantalla de lectura.</span></section>`;
+  activarTomos();
   import("./club.js").then((c) => c.seccionTema($("#tema"))).catch(() => $("#tema")?.remove());
 }
 function vAjustes(el) {

@@ -1,6 +1,6 @@
 // Lectómetro · funciona sin conexión para la estructura y las portadas ya vistas
-const V = "lm-v13", IMG = "lm-img";
-const BASE = ["/", "/styles.css", "/js/app.js", "/js/base.js", "/js/ui.js", "/js/social.js", "/js/portada.js", "/js/widgets.js", "/js/meta.js", "/js/figuras.js", "/js/avisos.js", "/js/gustos.js", "/js/pantalla.js", "/js/panel.js", "/js/legal.js", "/js/club.js", "/js/chat.js", "/js/niveles.js", "/js/motor.js", "/js/motor3d.js", "/js/guia.js", "/manifest.webmanifest", "/icons/icono.svg"];
+const V = "lm-v14", IMG = "lm-img";
+const BASE = ["/", "/styles.css", "/js/app.js", "/js/base.js", "/js/ui.js", "/js/social.js", "/js/portada.js", "/js/widgets.js", "/js/meta.js", "/js/figuras.js", "/js/avisos.js", "/js/gustos.js", "/js/pantalla.js", "/js/panel.js", "/js/legal.js", "/js/club.js", "/js/chat.js", "/js/niveles.js", "/js/motor.js", "/js/motor3d.js", "/js/papel.js", "/js/pliegue.js", "/js/diario.js", "/js/guia.js", "/manifest.webmanifest", "/icons/icono.svg"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V && k !== IMG).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {

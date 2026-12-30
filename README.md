@@ -40,6 +40,7 @@ Code comments are in Spanish. Issues in English are welcome.
 - **Recomienda** según los géneros y autores que más lees.
 - **Recordatorios** a tu hora habitual, con tu libro y tu racha; si ya cumpliste tu meta, no te la recuerdan.
 - **Comparte** reseñas y tarjetas, y manda a tus amistades libros, fotos, audios y la liga de dónde comprarlos. Tú decides quién ve lo que lees.
+- **Diario por libro:** anotas sobre la hoja y lo relees pasando las páginas con el dedo; se doblan en diagonal, como papel.
 - **Cinco niveles** que abren funciones, como los tomos de una colección; bingo lector de cada mes, resumen del año y un tema del mes que elige la comunidad.
 - **Avisos** cuando te escriben, y un buzón donde pedir mejoras.
 
@@ -51,7 +52,7 @@ Lo que se comparte pasa por un filtro de palabras, y una IA revisa fotos y audio
 
 ## Cómo está hecha
 
-JavaScript sin frameworks ni compilación, sobre Cloudflare Pages Functions, D1 y Workers AI. Las animaciones de libros usan un motor propio en canvas y WebGL (`public/js/motor.js` y `motor3d.js`), con sus propios programas de luz para el papel.
+JavaScript sin frameworks ni compilación, sobre Cloudflare Pages Functions, D1 y Workers AI. Las animaciones de libros usan un motor propio en canvas y WebGL (`public/js/motor.js`, `motor3d.js` y `pliegue.js`), con sus propios programas de luz para el papel.
 
 | Carpeta | Contenido |
 |---|---|

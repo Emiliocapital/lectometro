@@ -1,5 +1,5 @@
 // LECTOMETRO-WIDGET 1 · dibuja los widgets de Lectómetro en Scriptable.
-// Cada persona pega un código corto con su llave (Perfil → Widgets); ese código descarga este archivo y se mantiene al día solo.
+// Este código es solo tuyo: no lo compartas. Tus amistades copian el suyo en Lectómetro → Perfil → Widgets.
 module.exports = async (LLAVE, BASE = "https://lectometro.pages.dev") => {
   const fm = FileManager.local(), ruta = (n) => fm.joinPath(fm.documentsDirectory(), n);
   const C = { papel: "#F4F9FE", tinta: "#4C0C29", gris: "#75505F", linea: "#CDE1F4", calido: "#A8475A", calidoT: "#973F51", bien: "#667436", azul: "#621E3E" };

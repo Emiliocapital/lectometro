@@ -1,6 +1,7 @@
 // Lectómetro · motor de animación propio: reloj, curvas y un dibujante 3D de hojas de papel sobre canvas. Sin bibliotecas.
 // Una hoja es una tira de papel cortada en rebanadas: cada una tiene su ángulo, se proyecta con perspectiva y recibe luz según hacia dónde mira.
 import { crear3d, polvo } from "./motor3d.js";
+import { hojeo, caida } from "./papel.js";
 const PI = Math.PI, lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), suave = (t) => { t = lim(t); return t * t * t * (t * (t * 6 - 15) + 10); }, tramo = (t, a, b) => lim((t - a) / (b - a));
 export const quieto = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
 
@@ -71,7 +72,8 @@ const propia = (s) => (/^https:/.test(s || "") ? "/api/img?u=" + encodeURICompon
 const cargar = (src) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(), t = setTimeout(() => ok(null), 500); i.onload = () => { clearTimeout(t); ok(i.naturalWidth ? i : null); }; i.onerror = () => { clearTimeout(t); ok(null); }; i.src = src; });
 /* El libro llega, se abre y suelta letras; al revés, se cierra. Va encima de todo y no recibe toques */
 export async function libro({ portada, titulo = "", cerrar = false } = {}) {
-  if (quieto()) return; const img = await cargar(propia(portada)), W = innerWidth, H = innerHeight, w = Math.min(230, W * 0.4, H * 0.36), h = w * 1.5, fondo = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#DDECFA", tinta = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#621E3E";
+  if (quieto()) return; if (cerrar) { [0.1, 0.2, 0.32, 0.46].forEach((en) => hojeo({ en, fuerza: 0.4, dura: 0.24 })); caida({ en: 1.15, tapa: true, fuerza: 0.7 }); } else { hojeo({ en: 0.2, fuerza: 0.35, dura: 0.45 }); [0.5, 0.62, 0.73, 0.85, 0.98].forEach((en, i) => hojeo({ en, fuerza: 0.55 - i * 0.05, dura: 0.27 })); caida({ en: 1.12, fuerza: 0.35 }); }
+  const img = await cargar(propia(portada)), W = innerWidth, H = innerHeight, w = Math.min(230, W * 0.4, H * 0.36), h = w * 1.5, fondo = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#DDECFA", tinta = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#621E3E";
   const N = 6, T = tapa(w * 2, h * 2, { img, titulo }), guarda = lienzo(w * 2, h * 2, (c, a, b) => { c.fillStyle = "#D9828D"; c.fillRect(0, 0, a, b); }), hs = [...Array(N)].map((_, i) => [papel(w * 2, h * 2, { semilla: 7 + i * 13 }), papel(w * 2, h * 2, { izq: true, semilla: 91 + i * 17 })]);
   const abc = "abcdefghijklmnñopqrstuvwxyz¿?¡!«»".split(""), ls = [...Array(26)].map((_, i) => ({ l: abc[(i * 7) % abc.length], a: -PI / 2 + ((i % 13) / 12 - 0.5) * 1.7, v: 0.55 + ((i * 37) % 50) / 100, n: 0.34 + ((i * 29) % 40) / 160, s: 15 + ((i * 11) % 16), g: ((i * 53) % 100) / 50 - 1 }));
   const caja = { en: document.body, x: 0, y: 0, w: W, h: H }, P = polvo(66, 32); let ult = 0, prev = [];

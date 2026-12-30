@@ -1,6 +1,6 @@
 // Lectómetro · Perfil → Tu año, Bingo y Buzón; tema del mes
 import { $, $$, esc, fmtN, pl, S, api, ls, hash, dayKey, addDays, fecha, minutosConActiva, pagsDe, leido, metaEn, weekStart, portada, IC, NIVELES } from "./base.js";
-import { pasarHojas } from "./motor.js";
+import { hojaViva } from "./papel.js";
 import { modal, cerrar, toast, confeti, celebracion, FONDOS, vibrar, nivelActual } from "./ui.js";
 const nv = () => nivelActual(), hoy = () => dayKey(Date.now()), mesHoy = () => hoy().slice(0, 7), MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"], nomMes = (m) => MESES[Number(m.slice(5)) - 1], Mayus = (s) => s[0].toUpperCase() + s.slice(1);
 const cierra = `<button class="icon-btn" data-cerrar aria-label="Cerrar">${IC.cerrar}</button>`, corrida = (ds) => { let mejor = 0, n = 0, a = null; ds.forEach((d) => { n = a && addDays(a, 1) === d ? n + 1 : 1; mejor = Math.max(mejor, n); a = d; }); return mejor; };
@@ -34,7 +34,8 @@ export function verResumen(p) {
   const r = resumenDe(p); if (!r.dias) return toast("Todavía no hay lecturas en ese periodo."); const L = laminas(r); let k = 0;
   const m = modal(`<div class="a-puntos">${L.map(() => "<i></i>").join("")}</div>${cierra}<div class="a-lam" aria-live="polite"></div><div class="a-nav"><button class="btn sm" data-a="-1">Anterior</button><button class="btn sm" data-a="1">Siguiente</button></div>`); m.classList.add("ano"); m.setAttribute("aria-label", "Tu resumen de " + nombreP(p));
   const ver = () => { m.dataset.c = L[k][0]; const z = m.querySelector(".a-lam"); z.innerHTML = `<div class="a-in">${L[k][1]}</div>`; m.querySelectorAll(".a-puntos i").forEach((x, j) => x.classList.toggle("on", j <= k)); m.querySelector('[data-a="-1"]').disabled = !k; m.querySelector('[data-a="1"]').disabled = k === L.length - 1; if (k === L.length - 1) confeti(1); };
-  const ir = (d) => { const n = Math.min(L.length - 1, Math.max(0, k + d)); if (n !== k) { const color = getComputedStyle(m).backgroundColor; k = n; ver(); pasarHojas(m, { hojas: 1, lomo: 0, dura: 620, color, tinta: "rgba(255,255,255,.13)", atras: d < 0 }); if (!m.contains(document.activeElement) || document.activeElement.disabled) m.focus(); } };
+  const COL = { a: "#621E3E", b: "#434F70", c: "#FFEC8E", d: "#D9828D", e: "#4F5B28", f: "#EACE94" }, hv = hojaViva(m, { hay: (d) => !!L[k + d], cambia: (d) => { k += d; ver(); }, papel: () => COL[L[k][0]] });
+  const ir = (d) => { const n = Math.min(L.length - 1, Math.max(0, k + d)); if (n !== k) { if (!hv.activa) hv.pasar(d); if (!m.contains(document.activeElement) || document.activeElement.disabled) m.focus(); } };
   m.addEventListener("click", (e) => { const b = e.target.closest("[data-a]"); if (b) ir(Number(b.dataset.a)); else if (e.target.closest(".a-lam") && !e.target.closest("button")) ir(1); }); m.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") ir(1); if (e.key === "ArrowLeft") ir(-1); }); ver();
 }
 async function compartirAno(p) {

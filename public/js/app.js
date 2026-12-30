@@ -7,6 +7,7 @@ import { toast, decir, modal, cerrar, recordarFoco, recuperarFoco, confirmar, co
 import { llenarLegal, avisoCorto, casillasLegales, leerCasillas, vAceptar, cajaCaptcha, resuelto, reiniciarCaptcha } from "./legal.js";
 import { cintaTema, cintaAno } from "./club.js";
 import { libro } from "./motor.js";
+import { preparar } from "./papel.js";
 import { nivelHTML, portadaNivel } from "./niveles.js";
 import { vSocial, vPerfil, vPerfilOtro, tarjetaCompartir, postCard, montarPost, nivelChip, avatarNivel } from "./social.js";
 import { bannerAvisos } from "./avisos.js";
@@ -435,7 +436,7 @@ async function vLibro(m, id) {
   const est = S.estante[id], st = statsLibro(id), comp = S.compras.includes(id);
   const p = est ? Math.min(1, (est.pag || 0) / L.paginas) : 0;
   m.innerHTML = `${topbar()}
-  <section class="ficha-cab"><div class="stack" style="gap:8px">${portada(L)}<label class="btn sm" style="cursor:pointer">${IC.camara} ${L.portada ? "Cambiar" : "Agregar"} foto<input type="file" accept="image/*" data-foto-libro="${esc(id)}" hidden></label></div><div class="stack" style="gap:10px;min-width:0">
+  <section class="ficha-cab"><div class="stack" style="gap:8px">${portada(L)}<label class="btn sm" style="cursor:pointer">${IC.camara} ${L.portada ? "Cambiar" : "Agregar"} foto<input type="file" accept="image/*" data-foto-libro="${esc(id)}" hidden></label><button class="btn sm" data-diario="${esc(id)}">Mi diario</button></div><div class="stack" style="gap:10px;min-width:0">
     <div><div class="eyebrow">${esc(L.genero || "Libro")}${L.idioma ? " · " + esc(L.idioma) : ""}</div><h1 style="font-size:clamp(1.5rem,4vw,2.2rem)">${esc(L.titulo)}</h1><span class="muted">${esc(L.autor)}</span></div>
     ${d.estrellas?.n ? `<span><span class="st">${"★".repeat(Math.round(d.estrellas.p))}${"☆".repeat(5 - Math.round(d.estrellas.p))}</span> <span class="muted small">${d.estrellas.p} · ${d.estrellas.n} ${d.estrellas.n === 1 ? "calificación" : "calificaciones"} · ${d.lectores} ${d.lectores === 1 ? "lector" : "lectores"}</span></span>` : `<span class="muted small">${d.lectores} ${d.lectores === 1 ? "lector" : "lectores"} en Lectómetro</span>`}
     <dl>${L.titulo_original && L.titulo_original !== L.titulo ? `<dt>Original</dt><dd>${esc(L.titulo_original)}</dd>` : ""}<dt>Editorial</dt><dd>${esc(L.editorial || "—")}</dd><dt>Edición</dt><dd>${esc(L.edicion || "—")}</dd><dt>Páginas</dt><dd class="num">${fmtN(L.paginas)}</dd><dt>ISBN</dt><dd class="num">${L.isbn ? fmtIsbn(L.isbn) : "—"}</dd></dl>
@@ -475,7 +476,7 @@ async function vBiblioteca(m, q) {
   const grupos = { leyendo: ["Leyendo", "leyendo"], despues: ["Leer después", "lista"], leidos: ["Leídos", "terminado"], comprar: ["Mi carrito", null] };
   const cuenta = (e) => Object.values(S.estante).filter((b) => enGrupo(b, e)).length;
   const anioAct = new Date().getFullYear(), esteAnio = Object.values(S.estante).filter((b) => b.fin && new Date(b.fin).getFullYear() === anioAct).length;
-  m.innerHTML = `${topbar()}<div class="row between"><div><div class="eyebrow">${esteAnio ? `${pl(esteAnio, "libro leído", "libros leídos")} en ${anioAct}` : "Tu estante"}</div><h1>Mi biblioteca</h1></div><a class="btn sm" data-nav href="/buscar">${IC.mas} Agregar libro</a></div>
+  m.innerHTML = `${topbar()}<div class="row between"><div><div class="eyebrow">${esteAnio ? `${pl(esteAnio, "libro leído", "libros leídos")} en ${anioAct}` : "Tu estante"}</div><h1>Mi biblioteca</h1></div><div class="row" style="gap:6px"><button class="btn sm" data-diarios>Mis diarios</button><a class="btn sm" data-nav href="/buscar">${IC.mas} Agregar libro</a></div></div>
   <div class="seg" role="tablist">${Object.entries(grupos).map(([k, [n, e]]) => `<a class="btn ${s === k ? "primary" : ""} sm" data-nav href="/biblioteca?s=${k}" style="border:0">${k === "comprar" ? IC.carrito.replace("<svg", '<svg width="15" height="15"') + " " : ""}${n} <span class="num">${e ? cuenta(e) : S.compras.length}</span></a>`).join("")}</div>
   <div id="bib"></div>`;
   const el = $("#bib");
@@ -516,6 +517,7 @@ function pintarBiblio() {
 /* ---------- lectura ---------- */
 let leerMin = 0; // minutos del temporizador elegidos en «Leer»; 0 = sin límite
 async function vLeer(m, q) {
+  preparar();
   if (q.get("min")) { leerMin = Math.max(0, Math.min(240, Math.round(Number(q.get("min")) || 0))); history.replaceState(null, "", "/leer"); }
   const leyendo = Object.entries(S.estante).filter(([id, b]) => b.estado === "leyendo" && S.libros[id]);
   const sel = S.estante[q.get("l")]?.estado === "leyendo" && S.libros[q.get("l")] ? q.get("l") : libroActual();
@@ -697,6 +699,8 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("button,[data-instalar]"); if (!b || !S.yo) return; const d = b.dataset;
   try {
     if ("isbn" in d) return modalIsbn();
+    if (d.diario) { const x = await import("./diario.js"); return await x.abrirDiario(d.diario); }
+    if ("diarios" in d) { const x = await import("./diario.js"); return await x.verDiarios(); }
     if ("lente" in d) return modalFoto();
     if ("manual" in d) { busq.q && !$("#capa .modal") ? modalManual({ titulo: busq.q }) : modalManual(); return; }
     if (d.manualIsbn) return modalManual({ isbn: d.manualIsbn });

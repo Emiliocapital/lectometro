@@ -810,6 +810,9 @@ export async function onRequest(ctx) {
         return json({ nota: n });
       }
       if (M === "GET") return json({ notas: (await env.DB.prepare("SELECT * FROM notas WHERE user_id=? AND (?='' OR book_id=?) ORDER BY f DESC LIMIT 500").bind(Y, url.searchParams.get("book") || "", url.searchParams.get("book") || "").all()).results });
+      if (M === "PATCH" && r1) {
+        const t = limpia(body.t, 2000); if (!t) return err("Escribe la nota."); const n = await env.DB.prepare("UPDATE notas SET t=?, pag=? WHERE id=? AND user_id=? RETURNING *").bind(t, Math.round(Number(body.pag)) || null, r1, Y).first(); return n ? json({ nota: n }) : err("Esa nota ya no existe.", 404);
+      }
       if (M === "DELETE" && r1) { await env.DB.prepare("DELETE FROM notas WHERE id=? AND user_id=?").bind(r1, Y).run(); return json({ ok: true }); }
     }
 

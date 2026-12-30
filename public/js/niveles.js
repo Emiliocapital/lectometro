@@ -1,7 +1,7 @@
 // Lectómetro · los niveles como una colección de cinco tomos: el librero, el tomo abierto y las portadas pequeñas
 import { $, $$, esc, fmtN, S, NIVELES, nivelDe, xpDe } from "./base.js";
 import { DESBLOQUEOS, nivelActual } from "./ui.js";
-import { pasarHojas } from "./motor.js";
+import { hojaViva, HAY_SONIDO, conSonido, ponSonido } from "./papel.js";
 /* Tela, tinta del grabado y tamaño del lomo: cada tomo es más grueso y alto que el anterior */
 const TOMOS = [
   { tela: "#9AA7C0", tinta: "#3E0820", a: 42, h: 184, lema: "Aquí empieza la historia", arte: '<path d="M14 8h20v32l-10-8-10 8z"/><path d="M19 15h10M19 20h10"/>' },
@@ -22,7 +22,7 @@ export function nivelHTML() {
 }
 export function libreroHTML() {
   const yo = nivelActual();
-  return `<div class="nl-librero"><div class="nl-repisa" role="tablist" aria-label="Los cinco niveles">${NIVELES.map((n, k) => `<button class="nl-lomo${k > yo ? " cerrado" : ""}" role="tab" id="lomo${k}" aria-controls="tomo" aria-selected="${k === yo}" tabindex="${k === yo ? 0 : -1}" data-tomo="${k}" style="${tela(k)};--a:${TOMOS[k].a};--h:${TOMOS[k].h}px" aria-label="Nivel ${n.n}${k > yo ? ", por desbloquear" : k === yo ? ", tu nivel" : ", desbloqueado"}"><i>${n.l}</i><span>${n.n}</span>${grabado(k)}</button>`).join("")}</div><div class="tabla-l"></div></div><div class="nl-abierto" id="tomo" role="tabpanel" tabindex="0">${paginas(yo)}</div>`;
+  return `<div class="nl-librero"><div class="nl-repisa" role="tablist" aria-label="Los cinco niveles">${NIVELES.map((n, k) => `<button class="nl-lomo${k > yo ? " cerrado" : ""}" role="tab" id="lomo${k}" aria-controls="tomo" aria-selected="${k === yo}" tabindex="${k === yo ? 0 : -1}" data-tomo="${k}" style="${tela(k)};--a:${TOMOS[k].a};--h:${TOMOS[k].h}px" aria-label="Nivel ${n.n}${k > yo ? ", por desbloquear" : k === yo ? ", tu nivel" : ", desbloqueado"}"><i>${n.l}</i><span>${n.n}</span>${grabado(k)}</button>`).join("")}</div><div class="tabla-l"></div></div><div class="nl-abierto" id="tomo" role="tabpanel" tabindex="0">${paginas(yo)}</div><div class="row between nl-pie"><span class="muted small">Arrastra la hoja para pasarla.</span>${HAY_SONIDO ? `<button class="btn sm" data-son-hojas aria-pressed="${conSonido()}">Sonido de hojas: ${conSonido() ? "sí" : "no"}</button>` : ""}</div>`;
 }
 function paginas(k) {
   const yo = nivelActual(), xp = xpDe(), n = NIVELES[k], sig = NIVELES[k + 1], hecho = k <= yo, falta = n.min - xp, l = k ? DESBLOQUEOS[k] : PRIMERO, pct = Math.max(0, Math.min(1, k <= nivelDe(xp).i ? (sig ? (xp - n.min) / (sig.min - n.min) : 1) : xp / n.min));
@@ -30,6 +30,13 @@ function paginas(k) {
   return `<div class="nl-pag izq" style="${tela(k)}">${portadaNivel(k, "g")}<span class="eyebrow">Tomo ${n.l}</span><h3>${n.n}</h3><p>${TOMOS[k].lema}</p>${canto(pct, `${Math.round(pct * 100)}%`)}<span class="small">${pie}</span></div>
   <div class="nl-pag der"><span class="eyebrow">Índice</span><ol>${l.map((x) => `<li class="${hecho ? "ok" : ""}"><span>${esc(x)}</span><i aria-hidden="true"></i><b>${hecho ? "Abierto" : "Cerrado"}</b></li>`).join("")}</ol><span class="muted small">${n.min ? `Se abre con ${fmtN(n.min)} XP` : "Se abre al crear tu cuenta"}</span></div>`;
 }
-const abrir = (k, foco) => { const antes = $$(".nl-lomo").findIndex((b) => b.getAttribute("aria-selected") === "true"); $$(".nl-lomo").forEach((b, j) => { b.setAttribute("aria-selected", String(j === k)); b.tabIndex = j === k ? 0 : -1; }); const t = $("#tomo"); t.setAttribute("aria-labelledby", "lomo" + k); t.innerHTML = paginas(k); if (k !== antes) pasarHojas(t, { lomo: matchMedia("(max-width:640px)").matches ? 0 : 0.5, atras: k < antes }); if (foco) $("#lomo" + k).focus(); };
+const cual = () => $$(".nl-lomo").findIndex((b) => b.getAttribute("aria-selected") === "true");
+const poner = (k) => { $$(".nl-lomo").forEach((b, j) => { b.setAttribute("aria-selected", String(j === k)); b.tabIndex = j === k ? 0 : -1; }); const t = $("#tomo"); t.setAttribute("aria-labelledby", "lomo" + k); [...t.children].forEach((x) => x.classList.contains("motor") || x.remove()); t.insertAdjacentHTML("afterbegin", paginas(k)); };
+/* El tomo se hojea con el dedo; de un salto largo pasa una sola hoja y llega directo */
+let salto = null;
+const viva = (t) => (t._hoja ||= hojaViva(t, { margen: 14, lomo: () => (matchMedia("(max-width:640px)").matches ? 0 : 0.5), hay: (d) => !!NIVELES[salto ?? cual() + d], cambia: (d) => { const de = cual(), a = t._vuelve ?? salto ?? de + d; t._vuelve = t._vuelve == null ? de : null; poner(a); }, alPasar: () => { t._vuelve = null; salto = null; } }));
+export const activarTomos = () => { const t = $("#tomo"); if (t) viva(t); };
+const abrir = (k, foco) => { const a = cual(), t = $("#tomo"), h = viva(t); if (h.activa) return; if (k !== a) { salto = k; t._vuelve = null; if (!h.pasar(k > a ? 1 : -1)) { salto = null; t._vuelve = null; } } if (foco) $("#lomo" + k).focus(); };
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-son-hojas]"); if (!b) return; ponSonido(!conSonido()); b.setAttribute("aria-pressed", String(conSonido())); b.textContent = conSonido() ? "Sonido de hojas: sí" : "Sonido de hojas: no"; });
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tomo]"); if (b) abrir(Number(b.dataset.tomo)); });
 document.addEventListener("keydown", (e) => { const b = e.target.closest?.("[data-tomo]"), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (b && d) { e.preventDefault(); abrir((Number(b.dataset.tomo) + d + NIVELES.length) % NIVELES.length, true); } });
