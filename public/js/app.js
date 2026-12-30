@@ -17,9 +17,20 @@ import { cargarFiguras, metaMin, avanceDe, minDe, minHoy, diaSesion, deDia, figu
 const main = () => $("#main");
 const VISTAS = [["/", "inicio", "Inicio"], ["/buscar", "buscar", "Buscar"], ["/biblioteca", "biblioteca", "Biblioteca"], ["/leer", "leer", "Leer"], ["/social", "social", "Social"], ["/perfil", "perfil", "Perfil"]];
 
+/* ---------- versión nueva ----------
+   Fija en la pantalla de inicio, la app no se recarga al volver a ella. Por eso, cada vez que se abre pregunta si se publicó algo.
+   Si alguien está leyendo con el cronómetro en pantalla, escribiendo o en una ventana, espera a que cambie de página */
+let versionMia = "", hayNueva = false, preguntada = 0;
+const pideVersion = async () => { try { return (await api("version")).version || ""; } catch { return ""; } };
+const ocupada = () => S.focoAbierto || !!$("#capa .modal, .fiesta") || $$("textarea,input:not([type=radio]):not([type=checkbox]):not([type=hidden]):not([type=range])").some((e) => e.value !== e.defaultValue);
+function estrenar(ruta) { try { sessionStorage.setItem("lm-estreno", "1"); } catch {} ruta && ruta !== location.pathname + location.search ? location.assign(ruta) : location.reload(); }
+async function revisarVersion() { const v = await pideVersion(); if (!v) return false; if (!versionMia) versionMia = v; hayNueva = v !== versionMia; return hayNueva; }
+document.addEventListener("visibilitychange", async () => { if (document.visibilityState !== "visible" || Date.now() - preguntada < 20e3) return; preguntada = Date.now(); if ((await revisarVersion()) && !ocupada()) estrenar(); });
+document.addEventListener("click", async (e) => { const b = e.target.closest("[data-actualizar]"); if (!b) return; b.disabled = true; const v = await pideVersion(); b.disabled = false; if (!v) return toast("No hay conexión. Intenta otra vez."); if (v === versionMia) return toast("Ya tienes la versión más reciente."); estrenar(); });
+
 /* ---------- navegación ---------- */
 /* Cambiar de página (con un enlace o con Atrás) cierra la ventana abierta: si no, se queda encima de otra pantalla */
-export function ir(ruta, { reemplazar = false } = {}) { cerrar(); if (location.pathname + location.search !== ruta) history[reemplazar ? "replaceState" : "pushState"](null, "", ruta); render(); window.scrollTo(0, 0); }
+export function ir(ruta, { reemplazar = false } = {}) { cerrar(); if (hayNueva && !ocupada()) return estrenar(ruta); if (location.pathname + location.search !== ruta) history[reemplazar ? "replaceState" : "pushState"](null, "", ruta); render(); window.scrollTo(0, 0); }
 window.addEventListener("popstate", () => { if (S.yo) cerrar(); render(); });
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a[data-nav]"); if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); ir(a.getAttribute("href")); }
@@ -802,4 +813,6 @@ async function arrancarApp() {
 }
 navigator.serviceWorker?.addEventListener("message", (e) => { const u = e.data?.ir; if (S.yo && typeof u === "string" && /^\/(?!\/)/.test(u)) ir(u); });
 const fuentes = $("#fuentes"); if (fuentes) { const usar = () => { fuentes.media = "all"; }; if (fuentes.sheet) usar(); else fuentes.addEventListener("load", usar); }
+revisarVersion(); // con cuál versión se abrió
+try { if (sessionStorage.getItem("lm-estreno")) { sessionStorage.removeItem("lm-estreno"); setTimeout(() => toast("Lectómetro se actualizó."), 1200); } } catch {}
 arrancarApp();

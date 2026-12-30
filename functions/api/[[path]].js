@@ -308,6 +308,16 @@ async function crearLibro(env, u, d) {
   return row;
 }
 
+/* ---------- versión publicada: sale de los archivos mismos, así que cambia sola al publicar. Cada publicación arranca de cero y la vuelve a calcular ---------- */
+let version = "";
+async function versionApp(env, url) {
+  if (version) return version;
+  const pide = async (p) => { const r = await env.ASSETS.fetch(new URL(p, url.origin)); if (!r.ok) throw new Error("Falta " + p); return r; };
+  const rutas = (await (await pide("/sw.js")).text()).match(/"\/(?:js\/[\w.-]+\.js|styles\.css)"/g).map((x) => x.slice(1, -1));
+  const marcas = await Promise.all(["/", "/sw.js", ...new Set(rutas)].map(async (p) => { const r = await pide(p), e = r.headers.get("etag"); if (!e) return p + (await sha(await r.text())); await r.body?.cancel(); return p + e.replace(/^W\//, ""); }));
+  return (version = (await sha(marcas.join("\n"))).slice(0, 16));
+}
+
 /* ---------- sesión de lectura: la usan la app y los botones del widget ---------- */
 const activaDe = (a) => ({ l: a.book_id, i: a.i, desde: a.desde, acum: a.acum, corriendo: !!a.corriendo, p0: a.p0 });
 async function empezarLectura(env, Y, id) {
@@ -406,6 +416,8 @@ export async function onRequest(ctx) {
     if (r0 === "visita" && M === "POST") { if (await limite(env, "vis:" + (await huella(env, req)), 20, 3600e3)) ctx.waitUntil(contarVisita(env, req, body.ref, diaKey(now(), tz)).catch(() => {})); return json({ ok: true }); }
     if (r0 === "instalada" && M === "POST") { if (await limite(env, "ins:" + (await huella(env, req)), 5, 86400e3)) ctx.waitUntil(anotar(env, req, "instalar", (await sesion(env, req))?.id || null)); return json({ ok: true }); }
     if (r0 === "descargar" && r1 === "mac" && (M === "GET" || M === "HEAD")) { if (M === "GET" && dispositivo(req.headers.get("user-agent") || "") && await limite(env, "des:" + (await huella(env, req)), 10, 3600e3)) ctx.waitUntil(anotar(env, req, "descarga", (await sesion(env, req))?.id || null, req.headers.get("referer") || "")); return new Response(null, { status: 302, headers: { location: "/descargas/Lectometro-Mac.zip", "cache-control": "no-store" } }); }
+
+    if (r0 === "version" && !r1 && M === "GET") return json({ version: await versionApp(env, url) });
 
     /* --- imágenes (sin sesión) --- */
     if (r0 === "img" && M === "GET") {
